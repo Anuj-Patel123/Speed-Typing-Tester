@@ -1,0 +1,679 @@
+margin:0; font-family: ui-sans-serif, system-ui, -<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pro Typing Test — With Leaderboard</title>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --panel: #161a2b;
+      --panel-2: #1d2236;
+      --text: #e9ecf1;
+      --muted: #9aa3b2;
+      --accent: #6ae3ff;
+      --accent-2: #7cffae;
+      --danger: #ff6b6b;
+      --warn: #ffd166;
+    }
+    [data-theme="light"]{
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --panel-2: #f0f3f8;
+      --text: #0e1116;
+      --muted: #566074;
+      --accent: #2563eb;
+      --accent-2: #16a34a;
+      --danger: #dc2626;
+      --warn: #d97706;
+    }
+    *{box-sizing:border-box}
+    body{apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: var(--bg); color: var(--text);
+      line-height:1.5;
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:24px}
+    .row{display:flex; gap:18px; flex-wrap:wrap}
+    .card{background:var(--panel); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:16px; box-shadow: 0 10px 30px rgba(0,0,0,.25)}
+    .title{font-weight:800; letter-spacing:.2px}
+    .sub{color:var(--muted); font-size:14px}
+    .controls{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+    .chip{background:var(--panel-2); border:1px solid rgba(255,255,255,.06); border-radius:999px; padding:8px 12px; cursor:pointer; user-select:none}
+    .chip input{display:none}
+    .chip.active{outline:2px solid var(--accent);}
+    .switch{display:inline-flex; align-items:center; gap:8px; cursor:pointer}
+    .switch input{accent-color:var(--accent)}
+    .grow{flex:1 1 400px}
+
+    /* Text area */
+    #testArea{min-height:180px; background:var(--panel-2); border-radius:16px; padding:18px; border:1px solid rgba(255,255,255,.08); position:relative; overflow:hidden}
+    #text{font-size:22px; line-height:1.6; letter-spacing:.2px; user-select:none}
+    #text .w{padding:2px 3px; border-radius:6px}
+    #text .c{position:relative}
+    #text .c.correct{color:var(--text)}
+    #text .c.incorrect{background: linear-gradient(transparent 55%, rgba(255,107,107,.4) 55%);}    
+    #text .c.extra{color: var(--danger)}
+    #text .w.current{background: rgba(106, 227, 255, .08);}
+    #text .c.current::after{content:""; position:absolute; left:-1px; top:0; bottom:0; width:2px; background:var(--accent); animation: blink 1s step-end infinite}
+    @keyframes blink{50%{opacity:0}}
+
+    /* Stats */
+    .stats{display:grid; grid-template-columns: repeat(5, minmax(120px,1fr)); gap:12px}
+    .stat{background:var(--panel-2); border:1px solid rgba(255,255,255,.06); border-radius:14px; padding:12px}
+    .stat .label{color:var(--muted); font-size:12px}
+    .stat .value{font-size:28px; font-weight:800}
+
+    /* Buttons */
+    .btn{background:var(--accent); color:#0b1020; border:none; border-radius:999px; padding:10px 16px; font-weight:700; cursor:pointer}
+    .btn.secondary{background:transparent; color:var(--text); border:1px solid rgba(255,255,255,.2)}
+    .btn.warn{background:var(--warn); color:#0e1116}
+    .btn.danger{background:var(--danger); color:#fff}
+
+    /* Leaderboard */
+    table{width:100%; border-collapse:separate; border-spacing:0 8px}
+    th, td{padding:10px 12px; text-align:left}
+    thead th{color:var(--muted); font-size:12px}
+    tbody tr{background:var(--panel-2); border:1px solid rgba(255,255,255,.06)}
+    tbody tr td:first-child{border-top-left-radius:10px; border-bottom-left-radius:10px}
+    tbody tr td:last-child{border-top-right-radius:10px; border-bottom-right-radius:10px}
+
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background:var(--panel-2); padding:2px 6px; border-radius:6px; border:1px solid rgba(255,255,255,.1)}
+
+    .footer{color:var(--muted); font-size:12px; text-align:center; margin-top:18px}
+
+    .hidden-input{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none}
+    .hint{color:var(--muted); font-size:13px}
+
+    .flex{display:flex; gap:12px; align-items:center}
+    .right{margin-left:auto}
+
+    .modal{position:fixed; inset:0; display:none; place-items:center; background: rgba(0,0,0,.5)}
+    .modal.open{display:grid}
+    .modal-card{background:var(--panel); border:1px solid rgba(255,255,255,.08); padding:20px; width:min(480px, 92vw); border-radius:16px}
+    .modal-card input{width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.18); background:var(--panel-2); color:var(--text)}
+    .modal-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:14px}
+
+    @media (max-width: 800px){
+      .stats{grid-template-columns: repeat(2,1fr)}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="row" style="align-items:center; justify-content:space-between">
+      <div>
+        <div class="title" style="font-size:28px">⚡ Pro Typing Test</div>
+        <div class="sub">Advanced speed typing with live metrics, customizable modes, anti-cheat, and a local leaderboard.</div>
+      </div>
+      <div class="flex">
+        <button id="themeBtn" class="btn secondary" title="Toggle theme">Toggle Theme</button>
+        <button id="resetBtn" class="btn secondary" title="Reset (Esc)">Reset</button>
+        <button id="newTextBtn" class="btn" title="New Text (N)">New Text</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="controls">
+        <div class="title" style="font-size:18px">Mode</div>
+        <label class="chip"><input type="radio" name="mode" value="time" checked> <span>Time</span></label>
+        <label class="chip"><input type="radio" name="mode" value="words"> <span>Words</span></label>
+
+        <div class="title" style="font-size:18px; margin-left:18px">Options</div>
+        <div id="timeOptions" class="flex">
+          <label class="chip"><input type="radio" name="time" value="15" checked>15s</label>
+          <label class="chip"><input type="radio" name="time" value="30">30s</label>
+          <label class="chip"><input type="radio" name="time" value="60">60s</label>
+        </div>
+        <div id="wordsOptions" class="flex" style="display:none">
+          <label class="chip"><input type="radio" name="words" value="10" checked>10 words</label>
+          <label class="chip"><input type="radio" name="words" value="25">25 words</label>
+          <label class="chip"><input type="radio" name="words" value="50">50 words</label>
+        </div>
+
+        <label class="switch"><input id="punctuationToggle" type="checkbox" checked> punctuation</label>
+        <label class="switch"><input id="numbersToggle" type="checkbox"> numbers</label>
+        <label class="switch"><input id="freestyleToggle" type="checkbox"> freestyle (ignore errors)</label>
+        <span class="hint">Press <span class="kbd">Tab</span> or click the area to focus. Paste is blocked.</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card grow">
+        <div class="flex" style="justify-content:space-between; margin-bottom:8px">
+          <div class="title" style="font-size:18px">Type the text</div>
+          <div class="hint right">Start typing to begin the timer</div>
+        </div>
+        <div id="testArea">
+          <div id="text"></div>
+          <input id="hiddenInput" class="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        <div style="margin-top:12px" class="flex">
+          <button id="startBtn" class="btn">Start</button>
+          <button id="giveUpBtn" class="btn danger">Give Up</button>
+          <span class="hint">Restart with <span class="kbd">Esc</span> • New text with <span class="kbd">`</span></span>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1 1 300px">
+        <div class="title" style="font-size:18px; margin-bottom:8px">Live Stats</div>
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Time</div>
+            <div id="timeStat" class="value">0.0s</div>
+          </div>
+          <div class="stat">
+            <div class="label">WPM</div>
+            <div id="wpmStat" class="value">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Raw WPM</div>
+            <div id="rawWpmStat" class="value">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Accuracy</div>
+            <div id="accStat" class="value">100%</div>
+          </div>
+          <div class="stat">
+            <div class="label">Errors</div>
+            <div id="errStat" class="value">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="flex" style="justify-content:space-between; align-items:center">
+        <div>
+          <div class="title" style="font-size:18px">🏆 Leaderboard (local)</div>
+          <div class="sub">Top 10 runs stored in your browser. Export to share or back up.</div>
+        </div>
+        <div class="flex">
+          <button id="exportBtn" class="btn secondary">Export</button>
+          <label class="btn secondary" for="importFile">Import</label>
+          <input id="importFile" type="file" accept="application/json" style="display:none" />
+          <button id="clearLbBtn" class="btn warn">Clear</button>
+        </div>
+      </div>
+      <div style="overflow:auto; margin-top:10px">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>WPM</th>
+              <th>Accuracy</th>
+              <th>Mode</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">Built for offline use. To make it global, swap the storage with your backend or Firebase.
+    </div>
+  </div>
+
+  <!-- Save score modal -->
+  <div id="saveModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="title" style="font-size:20px; margin-bottom:8px">Nice run! Save your score 🎉</div>
+      <div class="sub" style="margin-bottom:10px">Enter a display name for the leaderboard.</div>
+      <input id="playerNameInput" type="text" maxlength="24" placeholder="Your name" />
+      <div class="modal-actions">
+        <button id="cancelSaveBtn" class="btn secondary">Cancel</button>
+        <button id="confirmSaveBtn" class="btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const byId = id => document.getElementById(id);
+
+  // ---- Text source ----
+  const BASE_TEXTS = [
+    "Typing swiftly is like drumming on glass; rhythm matters more than force.",
+    "The quick brown fox jumps over the lazy dog, then asks politely for tea.",
+    "Engineers optimize the path between idea and reality with tools and curiosity.",
+    "Practice converts intent into instinct; keep showing up and your speed will follow.",
+    "Version control for your thoughts: write, revise, and push improvements daily.",
+    "Small habits compound quietly and then suddenly; that's the inflection point.",
+    "Clean code reads like a story where every function has a single honest job.",
+    "Creativity loves constraints; remove one option and ten better ones appear.",
+    "Latency is the enemy of flow. Reduce friction and focus will reward you.",
+    "Typing tests don't measure intelligence—only your truce with the keyboard."
+  ];
+  const NUMBERS = " 0 1 2 3 4 5 6 7 8 9 ";
+  const EXTRA_WORDS = ["cloud", "matrix", "cursor", "lambda", "vector", "syntax", "buffer", "kernel", "widget", "commit"];
+
+  // ---- State ----
+  let config = {
+    mode: 'time', // 'time' | 'words'
+    time: 15, // seconds
+    words: 10,
+    punctuation: true,
+    numbers: false,
+    freestyle: false,
+  };
+
+  let target = {
+    text: '',
+    chars: [], // [{ch, el, correct}]
+    words: [], // word boundaries (indices)
+  };
+
+  let run = resetRun();
+  function resetRun(){
+    return {
+      started: false,
+      finished: false,
+      startTs: 0,
+      elapsed: 0,
+      timerId: null,
+      idx: 0, // current char index in target
+      errors: 0,
+      extra: 0, // extra chars typed beyond word length
+      correct: 0,
+      rawTyped: 0,
+    };
+  }
+
+  // ---- DOM references ----
+  const textEl = byId('text');
+  const hiddenInput = byId('hiddenInput');
+  const wpmStat = byId('wpmStat');
+  const rawWpmStat = byId('rawWpmStat');
+  const timeStat = byId('timeStat');
+  const accStat = byId('accStat');
+  const errStat = byId('errStat');
+
+  // ---- Utility ----
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+  const fmtPct = n => `${Math.round(n)}%`;
+  const fmtDec = n => n.toFixed(1);
+  const now = () => performance.now();
+  const minutes = ms => ms / 60000;
+
+  function pickText(){
+    let base = BASE_TEXTS[Math.floor(Math.random()*BASE_TEXTS.length)];
+    if(!config.punctuation){
+      base = base.replace(/[.,;:!?]/g, '');
+    }
+    if(config.numbers){
+      // Inject a number into the text
+      const num = Math.floor(Math.random()*900+100);
+      base += ` ${num}`;
+    }
+    // If words mode, generate word list to satisfy word count
+    if(config.mode === 'words'){
+      const words = (base.toLowerCase().replace(/[^a-z0-9\s']/gi,'').split(/\s+/)).filter(Boolean);
+      while(words.length < config.words){
+        const w = EXTRA_WORDS[Math.floor(Math.random()*EXTRA_WORDS.length)];
+        words.push(w);
+      }
+      base = words.slice(0, config.words).join(' ');
+    }
+    return base.trim();
+  }
+
+  function renderText(txt){
+    textEl.innerHTML = '';
+    target.text = txt;
+    target.chars = [];
+    target.words = [];
+
+    const words = txt.split(/(\s+)/); // keep spaces tokens
+    words.forEach((token, wi)=>{
+      if(/\s+/.test(token)){
+        // space token
+        const span = document.createElement('span');
+        span.textContent = token;
+        textEl.appendChild(span);
+      } else {
+        const w = document.createElement('span');
+        w.className = 'w';
+        [...token].forEach((ch)=>{
+          const c = document.createElement('span');
+          c.className = 'c';
+          c.textContent = ch;
+          w.appendChild(c);
+          target.chars.push({ ch, el: c, correct: null, wordEl: w });
+        });
+        // add trailing space span in chars too
+        const space = document.createElement('span');
+        space.textContent = ' ';
+        w.appendChild(space);
+        target.chars.push({ ch: ' ', el: space, correct: null, wordEl: w });
+
+        textEl.appendChild(w);
+      }
+    });
+
+    // mark first word/char
+    const firstWord = textEl.querySelector('.w');
+    if(firstWord) firstWord.classList.add('current');
+    if(target.chars.length){
+      target.chars[0].el.classList.add('current');
+    }
+  }
+
+  function setChips(){
+    // visual active states
+    $$(".chip").forEach(l=>{
+      const input = l.querySelector('input');
+      const name = input.name;
+      let active = false;
+      if(name==='mode') active = config.mode===input.value;
+      if(name==='time') active = +config.time===+input.value;
+      if(name==='words') active = +config.words===+input.value;
+      l.classList.toggle('active', active);
+    });
+  }
+
+  function resetAll(newText=true){
+    // reset state
+    if(run.timerId) clearInterval(run.timerId);
+    run = resetRun();
+    updateStats();
+
+    if(newText){
+      const txt = pickText();
+      renderText(txt);
+    } else {
+      // clear markings
+      target.chars.forEach(c=>{c.el.classList.remove('correct','incorrect','extra','current')});
+      const firstWord = textEl.querySelector('.w');
+      if(firstWord) firstWord.classList.add('current');
+      if(target.chars.length){ target.chars[0].el.classList.add('current'); }
+    }
+  }
+
+  function updateStats(){
+    const elapsedMs = run.started ? (run.finished ? run.elapsed : (now()-run.startTs)) : run.elapsed;
+    timeStat.textContent = fmtDec(elapsedMs/1000) + 's';
+    const gross = run.rawTyped/5 / minutes(elapsedMs || 1); // avoid zero
+    const net = (run.correct - run.errors)/5 / minutes(elapsedMs || 1);
+    const acc = run.rawTyped ? clamp((run.correct/(run.rawTyped))*100, 0, 100) : 100;
+    wpmStat.textContent = Math.max(0, Math.round(net));
+    rawWpmStat.textContent = Math.round(gross);
+    accStat.textContent = fmtPct(acc);
+    errStat.textContent = run.errors;
+  }
+
+  function finishRun(reason='completed'){
+    run.finished = true;
+    run.elapsed = now() - run.startTs;
+    if(run.timerId) clearInterval(run.timerId);
+    updateStats();
+    openSaveModal();
+  }
+
+  function startRun(){
+    if(run.started) return;
+    hiddenInput.focus();
+    run.started = true;
+    run.startTs = now();
+    const tick = () =>{
+      // time mode auto-end
+      if(config.mode==='time'){
+        const elapsed = now() - run.startTs;
+        if(elapsed >= config.time*1000){
+          finishRun('timeout');
+          return;
+        }
+      }
+      updateStats();
+    };
+    run.timerId = setInterval(tick, 50);
+  }
+
+  function moveCaret(oldIdx, newIdx){
+    if(target.chars[oldIdx]) target.chars[oldIdx].el.classList.remove('current');
+    if(target.chars[newIdx]) target.chars[newIdx].el.classList.add('current');
+    // update current word highlight
+    $$('#text .w').forEach(w=>w.classList.remove('current'));
+    const wEl = target.chars[newIdx]?.wordEl;
+    if(wEl) wEl.classList.add('current');
+  }
+
+  function handleInput(e){
+    if(!run.started || run.finished) return;
+    const val = hiddenInput.value;
+    if(val.length===0) return;
+
+    const inputChar = val[val.length-1];
+    hiddenInput.value = '';
+
+    // Block paste (multi-char insert in one tick)
+    if(e.inputType === 'insertFromPaste') return;
+
+    run.rawTyped++;
+
+    // Freestyle mode: advance regardless, count error if mismatch
+    const t = target.chars[run.idx];
+    if(!t){
+      // extra characters beyond text
+      run.idx++;
+      run.errors++;
+      updateStats();
+      return;
+    }
+
+    const isCorrect = inputChar === t.ch;
+    if(isCorrect){
+      t.el.classList.add('correct');
+      t.correct = true;
+      run.correct++;
+      const old = run.idx;
+      run.idx++;
+      moveCaret(old, run.idx);
+    } else {
+      if(config.freestyle){
+        t.el.classList.add('incorrect');
+        t.correct = false;
+        run.errors++;
+        const old = run.idx;
+        run.idx++;
+        moveCaret(old, run.idx);
+      } else {
+        // Mark mismatch but do not advance until they type correct char
+        t.el.classList.add('incorrect');
+        t.correct = false;
+        run.errors++;
+      }
+    }
+
+    updateStats();
+
+    // End conditions
+    if(config.mode==='words' || config.mode==='time'){
+      if(run.idx >= target.chars.length){
+        finishRun('text-finished');
+      }
+    }
+  }
+
+  function handleKeydown(e){
+    if(e.key==='Tab'){
+      e.preventDefault();
+      hiddenInput.focus();
+    }
+    if(e.key==='Escape'){
+      e.preventDefault();
+      resetAll(false);
+    }
+    if(e.key.toLowerCase()==='`'){
+      if(e.ctrlKey||e.metaKey) return; // allow new window
+      e.preventDefault();
+      resetAll(true);
+    }
+
+    if(!run.started && (e.key.length===1)){
+      startRun();
+    }
+
+    if(!run.started || run.finished) return;
+
+    // Backspace behavior: allow correcting before a space, but not beyond previous word start if not freestyle
+    if(e.key==='Backspace'){
+      e.preventDefault();
+      if(run.idx>0){
+        const prev = target.chars[run.idx-1];
+        const canMove = config.freestyle || (prev.ch !== ' ');
+        if(canMove){
+          // undo previous marking
+          run.idx--;
+          const c = target.chars[run.idx];
+          if(c.correct===true){ run.correct--; }
+          if(c.correct===false){ run.errors = Math.max(0, run.errors-1); }
+          c.correct = null;
+          c.el.classList.remove('correct','incorrect','extra');
+          moveCaret(run.idx+1, run.idx);
+          updateStats();
+        }
+      }
+    }
+  }
+
+  // ---- Leaderboard (localStorage) ----
+  const LB_KEY = 'pro-typing-leaderboard-v1';
+  function loadLB(){
+    try{ return JSON.parse(localStorage.getItem(LB_KEY)) || []; }catch{ return []; }
+  }
+  function saveLB(items){ localStorage.setItem(LB_KEY, JSON.stringify(items)); }
+  function addScore(entry){
+    const lb = loadLB();
+    lb.push(entry);
+    lb.sort((a,b)=> b.wpm - a.wpm || b.acc - a.acc );
+    const top = lb.slice(0,10);
+    saveLB(top);
+    renderLB();
+  }
+  function renderLB(){
+    const lb = loadLB();
+    const tbody = byId('leaderboardBody');
+    tbody.innerHTML = '';
+    if(lb.length===0){
+      const tr = document.createElement('tr');
+      const td = document.createElement('td'); td.colSpan=6; td.textContent = 'No scores yet. Finish a run to save your first score!'; td.style.color = 'var(--muted)';
+      tr.appendChild(td); tbody.appendChild(tr); return;
+    }
+    lb.forEach((r,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${i+1}</td>
+        <td>${escapeHtml(r.name||'Anon')}</td>
+        <td>${Math.round(r.wpm)}</td>
+        <td>${Math.round(r.acc)}%</td>
+        <td>${r.mode}</td>
+        <td>${new Date(r.ts).toLocaleString()}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function exportLB(){
+    const data = JSON.stringify(loadLB(), null, 2);
+    const blob = new Blob([data], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'typing-leaderboard.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importLB(file){
+    const reader = new FileReader();
+    reader.onload = () =>{
+      try{
+        const parsed = JSON.parse(reader.result);
+        if(!Array.isArray(parsed)) throw new Error('Invalid format');
+        saveLB(parsed.slice(0,10));
+        renderLB();
+      }catch(err){ alert('Import failed: ' + err.message); }
+    };
+    reader.readAsText(file);
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  }
+
+  // ---- Save modal ----
+  const saveModal = byId('saveModal');
+  const playerNameInput = byId('playerNameInput');
+  function openSaveModal(){ saveModal.classList.add('open'); playerNameInput.value=''; playerNameInput.focus(); }
+  function closeSaveModal(){ saveModal.classList.remove('open'); }
+
+  byId('cancelSaveBtn').onclick = closeSaveModal;
+  byId('confirmSaveBtn').onclick = () =>{
+    // compute final stats
+    const elapsedMs = run.elapsed || (now() - run.startTs);
+    const net = Math.max(0, (run.correct - run.errors)/5 / minutes(elapsedMs || 1));
+    const acc = run.rawTyped ? clamp((run.correct/(run.rawTyped))*100, 0, 100) : 100;
+    const entry = {
+      name: playerNameInput.value.trim() || 'Anonymous',
+      wpm: net*60, // already per minute by formula, but net uses minutes; multiply? Actually net is words per minute already.
+      acc: acc,
+      mode: config.mode==='time' ? `${config.time}s` : `${config.words}w`,
+      ts: Date.now(),
+    };
+    // Fix WPM: our net was already wpm, so avoid double scale
+    entry.wpm = Math.max(0, Math.round((run.correct - run.errors)/5 / minutes(elapsedMs || 1)));
+    addScore(entry);
+    closeSaveModal();
+  };
+
+  // ---- Theme ----
+  const themeBtn = byId('themeBtn');
+  function setTheme(theme){ document.documentElement.setAttribute('data-theme', theme); localStorage.setItem('typing-theme', theme); }
+  function toggleTheme(){ const cur = document.documentElement.getAttribute('data-theme'); setTheme(cur==='light' ? 'dark' : 'light'); }
+  themeBtn.onclick = toggleTheme;
+  (function initTheme(){ const stored = localStorage.getItem('typing-theme') || 'dark'; setTheme(stored); })();
+
+  // ---- Wire up controls ----
+  $$("input[name=mode]").forEach(r=> r.addEventListener('change', e=>{
+    config.mode = e.target.value;
+    byId('timeOptions').style.display = config.mode==='time' ? 'flex' : 'none';
+    byId('wordsOptions').style.display = config.mode==='words' ? 'flex' : 'none';
+    setChips();
+    resetAll(true);
+  }));
+  $$("input[name=time]").forEach(r=> r.addEventListener('change', e=>{ config.time=+e.target.value; setChips(); resetAll(true); }));
+  $$("input[name=words]").forEach(r=> r.addEventListener('change', e=>{ config.words=+e.target.value; setChips(); resetAll(true); }));
+  byId('punctuationToggle').addEventListener('change', e=>{ config.punctuation=e.target.checked; resetAll(true); });
+  byId('numbersToggle').addEventListener('change', e=>{ config.numbers=e.target.checked; resetAll(true); });
+  byId('freestyleToggle').addEventListener('change', e=>{ config.freestyle=e.target.checked; });
+
+  byId('resetBtn').onclick = ()=> resetAll(false);
+  byId('newTextBtn').onclick = ()=> resetAll(true);
+  byId('startBtn').onclick = ()=> startRun();
+  byId('giveUpBtn').onclick = ()=> finishRun('give-up');
+
+  byId('exportBtn').onclick = exportLB;
+  byId('importFile').addEventListener('change', e=>{ const f=e.target.files[0]; if(f) importLB(f); e.target.value=''; });
+  byId('clearLbBtn').onclick = ()=>{ if(confirm('Clear all leaderboard entries?')){ saveLB([]); renderLB(); } };
+
+  // Focus handling
+  byId('testArea').addEventListener('click', ()=> hiddenInput.focus());
+  document.addEventListener('keydown', handleKeydown);
+  hiddenInput.addEventListener('beforeinput', (e)=>{
+    if(e.inputType === 'insertFromPaste'){
+      e.preventDefault();
+    }
+  });
+  hiddenInput.addEventListener('input', handleInput);
+
+  // Prevent context paste
+  document.addEventListener('paste', e=> e.preventDefault());
+
+  // Init
+  setChips();
+  resetAll(true);
+  renderLB();
+})();
+</script>
+</body>
+</html>
